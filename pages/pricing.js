@@ -6,15 +6,29 @@ import styles from '../styles/Pricing.module.css'
 export default function Pricing() {
   const { user } = useUser()
 
-  const handleCheckout = async (priceId) => {
+const handleCheckout = async (priceId) => {
+  if (!user) {
+    window.location.href = '/sign-in'
+    return
+  }
+  try {
     const res = await fetch('/api/create-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ priceId }),
     })
     const data = await res.json()
-    if (data.url) window.location.href = data.url
+    if (data.url) {
+      window.location.href = data.url
+    } else {
+      alert('Something went wrong. Please try again.')
+      console.error('No URL returned:', data)
+    }
+  } catch (err) {
+    alert('Something went wrong. Please try again.')
+    console.error('Checkout error:', err)
   }
+}
 
   const plan = user?.publicMetadata?.plan
   const isAdmin = user?.publicMetadata?.role === 'admin'
