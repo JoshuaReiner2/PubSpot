@@ -1,6 +1,6 @@
-import { SignUp } from '@clerk/nextjs'
+import { SignIn } from '@clerk/nextjs'
 
-export default function SignUpPage() {
+export default function SignInPage() {
   return (
     <div style={{
       minHeight: '100vh',
@@ -9,7 +9,7 @@ export default function SignUpPage() {
       justifyContent: 'center',
       background: '#f7f3ee'
     }}>
-      <SignUp />
+      <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/generate" />
     </div>
   )
 }
