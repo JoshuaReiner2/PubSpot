@@ -4,6 +4,7 @@ import Nav from '../components/Nav'
 import styles from '../styles/Home.module.css'
 
 import { useUser } from '@clerk/nextjs'
+import { useCheckout } from '../lib/useCheckout'
 
 function GetStartedBtn() {
   const { isSignedIn } = useUser()
@@ -13,7 +14,27 @@ function GetStartedBtn() {
     </a>
   )
 }
+function PaidPlanBtn({ plan, checkout }) {
+  const { user } = useUser()
+  const current = user?.publicMetadata?.plan
+  if (current === plan || (plan === 'querying' && current === 'pro')) {
+    return <Link href="/pricing" className={styles.planBtn}>{current === plan ? 'Current plan' : 'Included in Pro'}</Link>
+  }
+  const { startCheckout, pendingPlan } = checkout
+  return (
+    <button
+      type="button"
+      className={styles.planBtn}
+      disabled={!!pendingPlan}
+      onClick={() => startCheckout(plan)}
+    >
+      {pendingPlan === plan ? 'Redirecting to checkout…' : 'Get started'}
+    </button>
+  )
+}
+
 export default function Home() {
+  const checkout = useCheckout()
   return (
     <>
       <Head>
@@ -67,6 +88,7 @@ export default function Home() {
         <section className={styles.pricing} id="pricing">
           <div className={styles.sectionLabel} style={{textAlign:'center'}}>Pricing</div>
           <h2 className={styles.sectionTitle} style={{textAlign:'center', margin:'0 auto 48px'}}>Simple pricing for every stage of your journey.</h2>
+          {checkout.error && <p className={styles.checkoutError}>{checkout.error}</p>}
           <div className={styles.pricingGrid}>
             <div className={styles.plan}>
               <div className={styles.planName}>Free</div>
@@ -92,7 +114,7 @@ export default function Home() {
                 <li>Query tracking dashboard</li>
                 <li>Response notifications</li>
               </ul>
-              <Link href="/sign-up" className={styles.planBtn}>Get started</Link>
+              <PaidPlanBtn plan="querying" checkout={checkout} />
             </div>
             <div className={styles.plan}>
               <div className={styles.planName}>Pro</div>
@@ -105,7 +127,7 @@ export default function Home() {
                 <li>Priority agent matching</li>
                 <li>Analytics dashboard</li>
               </ul>
-              <Link href="/sign-up" className={styles.planBtn}>Get started</Link>
+              <PaidPlanBtn plan="pro" checkout={checkout} />
             </div>
           </div>
         </section>

@@ -12,6 +12,7 @@ export default function Nav() {
       </Link>
       <div className={styles.links}>
         <Link href="/#how">How it works</Link>
+        <Link href="/pricing">Pricing</Link>
         {isSignedIn ? (
           <>
             <Link href="/generate">Generate proposal</Link>
