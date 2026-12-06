@@ -36,7 +36,8 @@ export default async function handler(req, res) {
     const priceId = subscription.items.data[0].price.id
     let plan = 'querying'
     if (priceId === process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID) plan = 'pro'
-    await clerkClient.users.updateUserMetadata(userId, {
+    const client = await clerkClient()
+    await client.users.updateUserMetadata(userId, {
       publicMetadata: { plan, subscriptionId },
     })
   }

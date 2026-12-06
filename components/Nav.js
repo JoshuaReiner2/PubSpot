@@ -16,7 +16,7 @@ export default function Nav() {
           <>
             <Link href="/generate">Generate proposal</Link>
             <Link href="/query">Query agents</Link>
-            <UserButton afterSignOutUrl="/" />
+            <UserButton />
           </>
         ) : (
           <>
