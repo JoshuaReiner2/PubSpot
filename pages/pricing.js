@@ -10,12 +10,16 @@ import styles from '../styles/Pricing.module.css'
 export default function Pricing() {
   const router = useRouter()
   const { isLoaded, isSignedIn, user } = useUser()
-  const { startCheckout, pendingPlan, error } = useCheckout()
+  const { startCheckout, openPortal, pendingPlan, error } = useCheckout()
   const [activating, setActivating] = useState(false)
   const resumed = useRef(false)
 
   const plan = user?.publicMetadata?.plan
-  const success = router.query.success === 'true'
+  const cancelAt = user?.publicMetadata?.cancelAt
+  const planName = plan === 'pro' ? 'Pro' : 'Querying'
+  // ?success=<plan> after Stripe; 'true' from older links means "any plan"
+  const successPlan = router.query.success
+  const success = !!successPlan
   const canceled = router.query.canceled === 'true'
 
   // Coming back from sign-up with ?plan=...: continue straight to checkout
@@ -29,21 +33,28 @@ export default function Pricing() {
     startCheckout(wanted)
   }, [router.isReady, router.query.plan, isLoaded, isSignedIn, plan])
 
-  // Back from Stripe: the webhook sets the plan a moment later, so refresh the user until it shows up
+  // Back from Stripe: the webhook updates the plan a moment later, so refresh the user a few times
+  const polled = useRef(false)
   useEffect(() => {
-    if (!success || !isLoaded || !user || plan) return
+    if (!success || !isLoaded || !user || polled.current) return
+    polled.current = true
+    const done = () => {
+      const now = user.publicMetadata?.plan
+      return successPlan === 'true' ? !!now : now === successPlan
+    }
+    if (done()) return
     setActivating(true)
     let tries = 0
     const timer = setInterval(async () => {
       tries += 1
       await user.reload().catch(() => {})
-      if (user.publicMetadata?.plan || tries >= 10) {
+      if (done() || tries >= 8) {
         clearInterval(timer)
         setActivating(false)
       }
     }, 2000)
     return () => clearInterval(timer)
-  }, [success, isLoaded, user, plan])
+  }, [success, successPlan, isLoaded, user])
 
   const paidButton = (planKey, label) => {
     if (plan === planKey || (planKey === 'querying' && plan === 'pro')) {
@@ -76,14 +87,31 @@ export default function Pricing() {
 
         {success && (
           <div className={styles.notice}>
-            {plan
-              ? `Payment received. You're on the ${plan === 'pro' ? 'Pro' : 'Querying'} plan.`
-              : activating
-                ? 'Payment received. Activating your plan…'
+            {activating
+              ? 'Payment received. Updating your plan…'
+              : plan
+                ? `Payment received. You're on the ${planName} plan.`
                 : 'Payment received. Your plan will be active shortly. Refresh this page in a minute if it isn’t showing yet.'}
           </div>
         )}
         {canceled && <div className={styles.notice}>Checkout canceled. You haven't been charged.</div>}
+        {plan && (
+          <div className={styles.manage}>
+            {cancelAt ? (
+              <p>
+                Your {planName} plan is cancelled and ends on{' '}
+                <strong>{new Date(cancelAt * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</strong>.
+                You can resume it any time before then.
+              </p>
+            ) : (
+              <p>You're on the <strong>{planName}</strong> plan.</p>
+            )}
+            <button className={styles.manageBtn} onClick={openPortal} disabled={!!pendingPlan}>
+              {pendingPlan === 'portal' ? 'Opening billing…' : 'Manage subscription'}
+            </button>
+            <p className={styles.manageHint}>Change plan, update your card, view invoices or cancel.</p>
+          </div>
+        )}
         {error && <div className={`${styles.notice} ${styles.noticeError}`}>{error}</div>}
 
         <div className={styles.grid}>

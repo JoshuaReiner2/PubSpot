@@ -162,6 +162,34 @@ a.upgradeBtn { text-decoration: none; }
   color: var(--ink);
 }
 
+.manage {
+  max-width: 640px;
+  margin: 0 auto 40px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.manage p { margin: 0 0 12px; }
+
+.manageBtn {
+  padding: 10px 22px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: var(--sans);
+  cursor: pointer;
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  transition: all 0.2s;
+}
+
+.manageBtn:hover { background: var(--ink); color: var(--cream); }
+.manageBtn:disabled { opacity: 0.6; cursor: wait; }
+
+.manageHint { margin-top: 10px !important; font-size: 13px; color: var(--muted); }
+
 .noticeError {
   background: #fdecea;
   border-color: #f5c2bd;

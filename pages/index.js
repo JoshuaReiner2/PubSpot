@@ -28,7 +28,7 @@ function PaidPlanBtn({ plan, checkout }) {
       disabled={!!pendingPlan}
       onClick={() => startCheckout(plan)}
     >
-      {pendingPlan === plan ? 'Redirecting to checkout…' : 'Get started'}
+      {pendingPlan === plan ? 'Redirecting to checkout…' : current === 'querying' ? 'Upgrade to Pro' : 'Get started'}
     </button>
   )
 }
