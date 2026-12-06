@@ -1,37 +1,64 @@
+import { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
+import { useRouter } from 'next/router'
 import Nav from '../components/Nav'
 import { useUser } from '@clerk/nextjs'
+import { useCheckout, PAID_PLANS } from '../lib/useCheckout'
 import styles from '../styles/Pricing.module.css'
 
 export default function Pricing() {
-  const { user } = useUser()
-
-const handleCheckout = async (priceId) => {
-  if (!user) {
-    window.location.href = '/sign-in'
-    return
-  }
-  try {
-    const res = await fetch('/api/create-checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ priceId }),
-    })
-    const data = await res.json()
-    if (data.url) {
-      window.location.href = data.url
-    } else {
-      alert('Something went wrong. Please try again.')
-      console.error('No URL returned:', data)
-    }
-  } catch (err) {
-    alert('Something went wrong. Please try again.')
-    console.error('Checkout error:', err)
-  }
-}
+  const router = useRouter()
+  const { isLoaded, isSignedIn, user } = useUser()
+  const { startCheckout, pendingPlan, error } = useCheckout()
+  const [activating, setActivating] = useState(false)
+  const resumed = useRef(false)
 
   const plan = user?.publicMetadata?.plan
-  const isAdmin = user?.publicMetadata?.role === 'admin'
+  const success = router.query.success === 'true'
+  const canceled = router.query.canceled === 'true'
+
+  // Coming back from sign-up with ?plan=...: continue straight to checkout
+  useEffect(() => {
+    if (!router.isReady || !isLoaded || !isSignedIn || resumed.current) return
+    const wanted = router.query.plan
+    if (!PAID_PLANS.includes(wanted)) return
+    resumed.current = true
+    router.replace('/pricing', undefined, { shallow: true })
+    if (plan === wanted || plan === 'pro') return
+    startCheckout(wanted)
+  }, [router.isReady, router.query.plan, isLoaded, isSignedIn, plan])
+
+  // Back from Stripe: the webhook sets the plan a moment later, so refresh the user until it shows up
+  useEffect(() => {
+    if (!success || !isLoaded || !user || plan) return
+    setActivating(true)
+    let tries = 0
+    const timer = setInterval(async () => {
+      tries += 1
+      await user.reload().catch(() => {})
+      if (user.publicMetadata?.plan || tries >= 10) {
+        clearInterval(timer)
+        setActivating(false)
+      }
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [success, isLoaded, user, plan])
+
+  const paidButton = (planKey, label) => {
+    if (plan === planKey || (planKey === 'querying' && plan === 'pro')) {
+      return <div className={styles.currentBtn}>{plan === planKey ? 'Current plan' : 'Included in Pro'}</div>
+    }
+    return (
+      <button
+        className={styles.upgradeBtn}
+        disabled={!isLoaded || !!pendingPlan}
+        onClick={() => startCheckout(planKey)}
+      >
+        {pendingPlan === planKey ? 'Redirecting to checkout…' : label}
+      </button>
+    )
+  }
 
   return (
     <>
@@ -47,6 +74,18 @@ const handleCheckout = async (priceId) => {
           <p>Start free. Upgrade when you're ready to query.</p>
         </div>
 
+        {success && (
+          <div className={styles.notice}>
+            {plan
+              ? `Payment received. You're on the ${plan === 'pro' ? 'Pro' : 'Querying'} plan.`
+              : activating
+                ? 'Payment received. Activating your plan…'
+                : 'Payment received. Your plan will be active shortly. Refresh this page in a minute if it isn’t showing yet.'}
+          </div>
+        )}
+        {canceled && <div className={styles.notice}>Checkout canceled. You haven't been charged.</div>}
+        {error && <div className={`${styles.notice} ${styles.noticeError}`}>{error}</div>}
+
         <div className={styles.grid}>
           <div className={styles.plan}>
             <div className={styles.planName}>Free</div>
@@ -58,7 +97,11 @@ const handleCheckout = async (priceId) => {
               <li>Download your proposal</li>
               <li>No auto-querying</li>
             </ul>
-            <div className={styles.currentBtn}>Your current plan</div>
+            {!isSignedIn ? (
+              <Link href="/sign-up" className={styles.upgradeBtn}>Get started</Link>
+            ) : !plan ? (
+              <div className={styles.currentBtn}>Your current plan</div>
+            ) : null}
           </div>
 
           <div className={`${styles.plan} ${styles.featured}`}>
@@ -73,14 +116,7 @@ const handleCheckout = async (priceId) => {
               <li>Query tracking dashboard</li>
               <li>Response notifications</li>
             </ul>
-            {plan === 'querying' || plan === 'pro' ? (
-              <div className={styles.currentBtn}>Current plan</div>
-            ) : (
-              <button className={styles.upgradeBtn}
-                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_STRIPE_QUERYING_PRICE_ID)}>
-                Upgrade to Querying
-              </button>
-            )}
+            {paidButton('querying', 'Upgrade to Querying')}
           </div>
 
           <div className={styles.plan}>
@@ -94,14 +130,7 @@ const handleCheckout = async (priceId) => {
               <li>Priority agent matching</li>
               <li>Analytics dashboard</li>
             </ul>
-            {plan === 'pro' ? (
-              <div className={styles.currentBtn}>Current plan</div>
-            ) : (
-              <button className={styles.upgradeBtn}
-                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID)}>
-                Upgrade to Pro
-              </button>
-            )}
+            {paidButton('pro', 'Upgrade to Pro')}
           </div>
         </div>
       </main>
