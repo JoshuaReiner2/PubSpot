@@ -16,6 +16,10 @@ export default clerkMiddleware(async (auth, request) => {
   if (!isPublicRoute(request)) {
     await auth.protect()
   }
+}, {
+  // Send signed-out users to our own pages, not Clerk's hosted Account Portal
+  signInUrl: '/sign-in',
+  signUpUrl: '/sign-up',
 })
 
 export const config = {
