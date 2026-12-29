@@ -95,23 +95,6 @@ export default function Pricing() {
           </div>
         )}
         {canceled && <div className={styles.notice}>Checkout canceled. You haven't been charged.</div>}
-        {plan && (
-          <div className={styles.manage}>
-            {cancelAt ? (
-              <p>
-                Your {planName} plan is cancelled and ends on{' '}
-                <strong>{new Date(cancelAt * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</strong>.
-                You can resume it any time before then.
-              </p>
-            ) : (
-              <p>You're on the <strong>{planName}</strong> plan.</p>
-            )}
-            <button className={styles.manageBtn} onClick={openPortal} disabled={!!pendingPlan}>
-              {pendingPlan === 'portal' ? 'Opening billing…' : 'Manage subscription'}
-            </button>
-            <p className={styles.manageHint}>Change plan, update your card, view invoices or cancel.</p>
-          </div>
-        )}
         {error && <div className={`${styles.notice} ${styles.noticeError}`}>{error}</div>}
 
         <div className={styles.grid}>
@@ -161,6 +144,24 @@ export default function Pricing() {
             {paidButton('pro', 'Upgrade to Pro')}
           </div>
         </div>
+
+        {plan && (
+          <div className={styles.manage} style={{ marginTop: '48px' }}>
+            {cancelAt ? (
+              <p>
+                Your {planName} plan is cancelled and ends on{' '}
+                <strong>{new Date(cancelAt * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</strong>.
+                You can resume it any time before then.
+              </p>
+            ) : (
+              <p>You're on the <strong>{planName}</strong> plan.</p>
+            )}
+            <button className={styles.manageBtn} onClick={openPortal} disabled={!!pendingPlan}>
+              {pendingPlan === 'portal' ? 'Opening billing…' : 'Manage subscription'}
+            </button>
+            <p className={styles.manageHint}>Change plan, update your card, view invoices or cancel.</p>
+          </div>
+        )}
       </main>
     </>
   )
