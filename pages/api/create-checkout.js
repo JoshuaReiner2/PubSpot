@@ -1,11 +1,33 @@
 import Stripe from 'stripe'
 import { getAuth, clerkClient } from '@clerk/nextjs/server'
+import { PRICE_IDS, ACTIVE_STATUSES, getOrigin } from '../../lib/stripePlans'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 
-const PRICE_IDS = {
-  querying: process.env.NEXT_PUBLIC_STRIPE_QUERYING_PRICE_ID,
-  pro: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID,
+// Existing subscriber changing plan: send them to the Customer Portal to swap
+// the price on their current subscription instead of buying a second one.
+async function planChangeUrl(sub, plan, priceId, origin) {
+  const return_url = `${origin}/pricing`
+  try {
+    const portal = await stripe.billingPortal.sessions.create({
+      customer: sub.customer,
+      return_url,
+      flow_data: {
+        type: 'subscription_update_confirm',
+        subscription_update_confirm: {
+          subscription: sub.id,
+          items: [{ id: sub.items.data[0].id, price: priceId, quantity: 1 }],
+        },
+        after_completion: { type: 'redirect', redirect: { return_url: `${origin}/pricing?success=${plan}` } },
+      },
+    })
+    return portal.url
+  } catch (e) {
+    // e.g. plan switching not enabled in the portal settings: open the portal home instead
+    console.warn('Plan-change portal flow failed, opening portal home:', e.message)
+    const portal = await stripe.billingPortal.sessions.create({ customer: sub.customer, return_url })
+    return portal.url
+  }
 }
 
 export default async function handler(req, res) {
@@ -28,23 +50,34 @@ export default async function handler(req, res) {
   try {
     const client = await clerkClient()
     const user = await client.users.getUser(userId)
-    const currentPlan = user.publicMetadata?.plan
+    const meta = user.publicMetadata || {}
+    const currentPlan = meta.plan
     if (currentPlan === plan || currentPlan === 'pro') {
       return res.status(409).json({ error: `You're already on the ${currentPlan === 'pro' ? 'Pro' : 'Querying'} plan.` })
     }
 
-    const origin = req.headers.origin || `https://${req.headers.host}`
+    const origin = getOrigin(req)
+
+    if (meta.subscriptionId) {
+      const sub = await stripe.subscriptions.retrieve(meta.subscriptionId)
+      if (ACTIVE_STATUSES.includes(sub.status)) {
+        return res.status(200).json({ url: await planChangeUrl(sub, plan, priceId, origin) })
+      }
+    }
+
     const email = user.emailAddresses?.find(e => e.id === user.primaryEmailAddressId)?.emailAddress
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
-      ...(email && { customer_email: email }),
+      // Reuse the Stripe customer if they've subscribed before, so invoices stay together
+      ...(meta.stripeCustomerId ? { customer: meta.stripeCustomerId } : email ? { customer_email: email } : {}),
       client_reference_id: userId,
-      success_url: `${origin}/pricing?success=true`,
+      success_url: `${origin}/pricing?success=${plan}`,
       cancel_url: `${origin}/pricing?canceled=true`,
       metadata: { userId },
+      subscription_data: { metadata: { userId } },
     })
 
     res.status(200).json({ url: session.url })
