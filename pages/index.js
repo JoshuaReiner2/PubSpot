@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import Nav from '../components/Nav'
+import Contact from '../components/Contact'
 import styles from '../styles/Home.module.css'
 
 import { useUser } from '@clerk/nextjs'
@@ -137,13 +138,15 @@ export default function Home() {
           <p>Generate a full professional proposal from your manuscript in minutes.</p>
           <GetStartedBtn />
         </section>
+
+        <Contact />
       </main>
 
 <footer className={styles.footer}>
   <div className={styles.footerLogo}>Pub<span>Spot</span></div>
   <p>© 2026 PubSpot. Built for nonfiction writers.</p>
   <div className={styles.footerLinks}>
-    <a href="mailto:hello@pubspot.ink">hello@pubspot.ink</a>
+    <a href="mailto:info@pubspot.ink">info@pubspot.ink</a>
     <a href="/terms">Terms</a>
     <a href="/privacy">Privacy</a>
   </div>
