@@ -3,6 +3,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import Nav from '../components/Nav'
+import Contact from '../components/Contact'
 import { useUser } from '@clerk/nextjs'
 import { useCheckout, PAID_PLANS } from '../lib/useCheckout'
 import styles from '../styles/Pricing.module.css'
@@ -162,6 +163,8 @@ export default function Pricing() {
             <p className={styles.manageHint}>Change plan, update your card, view invoices or cancel.</p>
           </div>
         )}
+
+        <Contact />
       </main>
     </>
   )

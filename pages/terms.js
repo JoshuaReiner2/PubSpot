@@ -43,7 +43,7 @@ export default function Terms() {
           <p>We may update these Terms at any time. Continued use of the Service after changes constitutes acceptance of the new Terms.</p>
 
           <h2>10. Contact</h2>
-          <p>Questions about these Terms? Email us at <a href="mailto:hello@pubspot.com">hello@pubspot.com</a></p>
+          <p>Questions about these Terms? Email us at <a href="mailto:info@pubspot.ink">info@pubspot.ink</a></p>
         </div>
       </main>
       <footer className={styles.footer}>
