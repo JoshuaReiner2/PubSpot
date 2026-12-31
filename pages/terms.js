@@ -13,7 +13,7 @@ export default function Terms() {
       <main className={styles.main}>
         <div className={styles.container}>
           <h1>Terms of Service</h1>
-          <p className={styles.date}>Last updated: June 2026</p>
+          <p className={styles.date}>Last updated: December 2026</p>
 
           <h2>1. Acceptance of Terms</h2>
           <p>By accessing or using PubSpot ("the Service"), you agree to be bound by these Terms of Service. If you do not agree, do not use the Service.</p>
@@ -25,7 +25,7 @@ export default function Terms() {
           <p>PubSpot does not guarantee that use of the Service will result in literary representation, a publishing deal, or any other outcome. Agent information in our database is provided for informational purposes only. Agent preferences, availability, and submission requirements change frequently. Users are responsible for verifying current submission guidelines directly with agents before querying.</p>
 
           <h2>4. User Responsibilities</h2>
-          <p>You represent that you are the author of any manuscript you upload, or that you have the right to use such material. You are responsible for reviewing and editing all AI-generated content before sending it to agents. By using the auto-query feature, you authorize PubSpot to send communications on your behalf to literary agents.</p>
+          <p>You represent that you are the author of any manuscript you upload, or that you have the right to use such material. You are responsible for reviewing and editing all AI-generated content before sending it to agents. PubSpot drafts query letters but does not send them. You choose which queries to send, and you send them from your own email account or through the agency's website.</p>
 
           <h2>5. Intellectual Property</h2>
           <p>You retain full ownership of your manuscript and any proposals generated from it. PubSpot does not claim any rights to your work. The PubSpot platform, including its design, code, and branding, is owned by PubSpot and may not be copied or reproduced.</p>
