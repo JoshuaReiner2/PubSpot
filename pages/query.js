@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import Head from 'next/head'
 import Nav from '../components/Nav'
 import { useUser } from '@clerk/nextjs'
+import { draftLinks } from '../lib/emailDraft'
 import styles from '../styles/Query.module.css'
 
 export default function Query() {
@@ -14,21 +15,18 @@ export default function Query() {
   const [proposal, setProposal] = useState(null)
   const [genre, setGenre] = useState('')
   const [audience, setAudience] = useState('')
-  const [authorEmail, setAuthorEmail] = useState('')
+  const [bookTitle, setBookTitle] = useState('')
   const [agents, setAgents] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [sentQueries, setSentQueries] = useState([])
   const [activeAgent, setActiveAgent] = useState(null)
-  const [queryLetter, setQueryLetter] = useState('')
+  const [subject, setSubject] = useState('')
   const [editedLetter, setEditedLetter] = useState('')
-  const [sending, setSending] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [generating, setGenerating] = useState(false)
 
   useEffect(() => {
-    if (user?.emailAddresses?.[0]?.emailAddress) {
-      setAuthorEmail(user.emailAddresses[0].emailAddress)
-    }
     const saved = localStorage.getItem('pubspot_proposal')
     if (saved) {
       try {
@@ -38,7 +36,7 @@ export default function Query() {
         if (p.audience) setAudience(p.audience)
       } catch(e) {}
     }
-  }, [user])
+  }, [])
 
   const handleMatch = async () => {
     if (!canQuery) {
@@ -81,12 +79,12 @@ export default function Query() {
           agent,
           proposal,
           authorName: user?.fullName || 'Author',
-          authorEmail,
+          bookTitle: bookTitle.trim(),
         }),
       })
       const data = await res.json()
       if (data.error) { setError(data.error); return }
-      setQueryLetter(data.queryLetter)
+      setSubject(`Query: ${[bookTitle.trim(), genre.trim()].filter(Boolean).join(' - ')}`)
       setEditedLetter(data.queryLetter)
       setStep('preview')
     } catch (e) {
@@ -96,41 +94,36 @@ export default function Query() {
     }
   }
 
-  const handleSend = async () => {
-    setSending(true)
-    setError('')
+  const isEmailAgent = activeAgent?.submissionMethod === 'email'
+  const links = isEmailAgent
+    ? draftLinks({ to: activeAgent.email, subject, body: editedLetter })
+    : null
+
+  const recordQuery = (status) => {
+    setSentQueries(prev => [
+      ...prev.filter(q => q.agent.id !== activeAgent.id),
+      { agent: activeAgent, status },
+    ])
+  }
+
+  // PubSpot can't see the author's inbox, so they tell us when a query went out
+  const handleMarkSent = () => {
+    recordQuery('Sent')
+    setStep('sent')
+  }
+
+  const handleFormSubmit = () => {
+    recordQuery('Ready to submit')
+    setStep('form-submit')
+  }
+
+  const handleCopy = async () => {
     try {
-      const res = await fetch('/api/send-query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agent: activeAgent,
-          proposal,
-          authorName: user?.fullName || 'Author',
-          authorEmail,
-          queryLetter: editedLetter,
-        }),
-      })
-      const data = await res.json()
-      if (data.error) { setError(data.error); return }
-      setSentQueries(prev => [...prev, {
-        agent: activeAgent,
-        method: data.method,
-        sent: data.sent,
-        submissionUrl: data.submissionUrl,
-        queryLetter: editedLetter,
-        date: new Date().toLocaleDateString(),
-        status: data.sent ? 'Sent' : 'Ready to submit',
-      }])
-      if (data.method === 'form') {
-        setStep('form-submit')
-      } else {
-        setStep('sent')
-      }
+      await navigator.clipboard.writeText(editedLetter)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     } catch (e) {
-      setError('Could not send query. Please try again.')
-    } finally {
-      setSending(false)
+      setError('Could not copy. Please select the letter and copy it manually.')
     }
   }
 
@@ -176,9 +169,9 @@ export default function Query() {
                   placeholder="e.g. General readers interested in psychology and culture" />
               </div>
               <div className={styles.field}>
-                <label>Your email (for reply-to on queries)</label>
-                <input type="email" value={authorEmail} onChange={e => setAuthorEmail(e.target.value)}
-                  placeholder="your@email.com" />
+                <label>Book title (used in your query and its subject line)</label>
+                <input type="text" value={bookTitle} onChange={e => setBookTitle(e.target.value)}
+                  placeholder="Your working title" />
               </div>
             </div>
 
@@ -259,7 +252,7 @@ export default function Query() {
             <div className={styles.stepHeader}>
               <div className={styles.eyebrow}>Review your query</div>
               <h1>Query to {activeAgent?.name}</h1>
-              <p>Review and edit your personalized query letter before sending. {activeAgent?.submissionMethod === 'email' ? `This will be emailed to ${activeAgent?.email}.` : `Nothing is emailed for this agent. You'll copy this letter and submit it through ${activeAgent?.agency}'s website.`}</p>
+              <p>Review and edit your personalized query letter before sending. {activeAgent?.submissionMethod === 'email' ? `Then open it as a draft to ${activeAgent?.email} and send it from your own inbox.` : `This agent doesn't take email queries. You'll copy this letter and submit it through ${activeAgent?.agency}'s website.`}</p>
             </div>
 
             <div className={styles.previewMeta}>
@@ -274,10 +267,17 @@ export default function Query() {
                 </span>
               </div>
               <div className={styles.previewMetaItem}>
-                <span className={styles.previewMetaLabel}>Reply-to</span>
-                <span>{authorEmail}</span>
+                <span className={styles.previewMetaLabel}>Send to</span>
+                <span>{isEmailAgent ? activeAgent.email : `${activeAgent?.agency} website`}</span>
               </div>
             </div>
+
+            {isEmailAgent && (
+              <div className={`${styles.field} ${styles.subjectField}`}>
+                <label htmlFor="subject">Subject line</label>
+                <input id="subject" type="text" value={subject} onChange={e => setSubject(e.target.value)} />
+              </div>
+            )}
 
             <div className={styles.letterEditor}>
               <div className={styles.letterEditorLabel}>Your query letter — edit freely</div>
@@ -291,13 +291,41 @@ export default function Query() {
 
             {error && <p className={styles.error}>{error}</p>}
 
+            {isEmailAgent && (
+              <div className={styles.draftBox}>
+                <div className={styles.letterEditorLabel}>Open the draft in your email</div>
+                <p className={styles.draftNote}>
+                  <strong>{activeAgent.name} asks for:</strong> {activeAgent.queryGuidelines} Attachments can't be added
+                  for you, so add anything they ask for before you send.
+                </p>
+                <div className={styles.draftActions}>
+                  <a href={links.gmail} target="_blank" rel="noopener noreferrer" className={styles.draftBtn}>Open in Gmail</a>
+                  <a href={links.outlook} target="_blank" rel="noopener noreferrer" className={styles.draftBtn}>Open in Outlook</a>
+                  <a href={links.mailto} className={styles.draftBtn}>Open in email app</a>
+                </div>
+                <p className={styles.draftHint}>
+                  Letter missing or cut off in the draft?{' '}
+                  <button type="button" className={styles.inlineBtn} onClick={handleCopy}>
+                    {copied ? 'Copied!' : 'Copy letter'}
+                  </button>{' '}
+                  and paste it in.
+                </p>
+              </div>
+            )}
+
             <div className={styles.previewActions}>
-              <button className={styles.backBtn} onClick={() => setStep('agents')}>
+              <button className={styles.backLink} onClick={() => setStep('agents')}>
                 Back to agents
               </button>
-              <button className={styles.primaryBtn} onClick={handleSend} disabled={sending}>
-                {sending ? 'Sending...' : activeAgent?.submissionMethod === 'email' ? 'Send query' : 'Get letter to copy and submit'}
-              </button>
+              {isEmailAgent ? (
+                <button className={styles.primaryBtn} onClick={handleMarkSent}>
+                  I sent it: mark as sent
+                </button>
+              ) : (
+                <button className={styles.primaryBtn} onClick={handleFormSubmit}>
+                  Get letter to copy and submit
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -306,11 +334,11 @@ export default function Query() {
           <div className={styles.container}>
             <div className={styles.successBox}>
               <div className={styles.successIcon}>✓</div>
-              <h2>Query sent to {activeAgent?.name}!</h2>
-              <p>Your query letter has been emailed to {activeAgent?.email}. They will reply directly to {authorEmail}.</p>
+              <h2>{activeAgent?.name} marked as sent</h2>
+              <p>You'll find the email in your own Sent folder, and any reply will come straight to your inbox.</p>
             </div>
             <div className={styles.letterPreview}>
-              <div className={styles.letterLabel}>Query sent</div>
+              <div className={styles.letterLabel}>Your query letter</div>
               <pre className={styles.letterText}>{editedLetter}</pre>
             </div>
             <button className={styles.primaryBtn} onClick={() => setStep('agents')}>
@@ -324,7 +352,7 @@ export default function Query() {
             <div className={styles.successBox}>
               <div className={styles.successIcon}>✦</div>
               <h2>Your query letter is ready</h2>
-              <p>{activeAgent?.name} at {activeAgent?.agency} accepts queries through the agency's website, not by email from PubSpot. Copy your letter below, then open their website and look for a submission or contact page. Check their current guidelines first, since agents change what they accept.</p>
+              <p>{activeAgent?.name} at {activeAgent?.agency} accepts queries through the agency's website, not by email. Copy your letter below, then open their website and look for a submission or contact page. Check their current guidelines first, since agents change what they accept.</p>
               {activeAgent?.submissionUrl ? (
                 <a href={activeAgent.submissionUrl} target="_blank" rel="noopener noreferrer"
                   className={styles.formLink}>
@@ -338,8 +366,8 @@ export default function Query() {
               <div className={styles.letterLabel}>Your query letter - copy and paste into their submission form or email</div>
               <pre className={styles.letterText}>{editedLetter}</pre>
               <button className={styles.copyBtn}
-                onClick={() => navigator.clipboard.writeText(editedLetter)}>
-                Copy to clipboard
+                onClick={handleCopy}>
+                {copied ? 'Copied!' : 'Copy to clipboard'}
               </button>
             </div>
             <button className={styles.primaryBtn} onClick={() => setStep('agents')}>

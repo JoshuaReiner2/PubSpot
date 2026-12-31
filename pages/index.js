@@ -40,7 +40,7 @@ export default function Home() {
     <>
       <Head>
         <title>PubSpot — From Manuscript to Agent, Effortlessly</title>
-        <meta name="description" content="PubSpot turns your nonfiction manuscript into a professional book proposal and automatically queries the right agents." />
+        <meta name="description" content="PubSpot turns your nonfiction manuscript into a professional book proposal, finds the right agents and drafts your queries." />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
@@ -51,7 +51,7 @@ export default function Home() {
           <div className={styles.heroContent}>
             <div className={styles.eyebrow}>For nonfiction authors</div>
             <h1>Your manuscript deserves<br/>to be <em>published.</em></h1>
-            <p className={styles.sub}>PubSpot turns your manuscript into a professional book proposal and automatically queries the right agents — so you can spend less time on paperwork and more time writing.</p>
+            <p className={styles.sub}>PubSpot turns your manuscript into a professional book proposal, matches you with the right agents and drafts each query — so you can spend less time on paperwork and more time writing.</p>
             <GetStartedBtn />
             <p className={styles.note}>Free to start. No credit card required.</p>
           </div>
@@ -74,7 +74,7 @@ export default function Home() {
             {[
               { num: '01', title: 'Upload your manuscript', body: 'Drop in your draft — PDF, Word, or plain text. PubSpot reads your work and extracts your argument, structure, audience, and competitive positioning automatically.' },
               { num: '02', title: 'Review your proposal', body: 'PubSpot drafts a full book proposal — overview, hook, chapter summaries, comp titles, market analysis, and sample pages. You review, edit, and approve before anything is sent.' },
-              { num: '03', title: 'Query on autopilot', body: 'PubSpot matches your book to agents actively seeking your genre, personalizes each query letter to their stated wishlist, and sends them automatically.' },
+              { num: '03', title: 'Query from your own inbox', body: 'PubSpot matches your book to agents actively seeking your genre, personalizes each query letter to their stated wishlist, and opens it as a ready-to-send draft in your own email. For agents who only take website submissions, you copy the letter into their form.' },
             ].map(s => (
               <div key={s.num} className={styles.step}>
                 <div className={styles.stepNum}>{s.num}</div>
@@ -99,7 +99,7 @@ export default function Home() {
                 <li>1 proposal generation</li>
                 <li>Full editing and preview</li>
                 <li>Download your proposal</li>
-                <li>No auto-querying</li>
+                <li>No agent querying</li>
               </ul>
               <Link href="/sign-up" className={styles.planBtn}>Get started</Link>
             </div>

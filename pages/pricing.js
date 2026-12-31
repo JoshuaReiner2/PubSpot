@@ -107,7 +107,7 @@ export default function Pricing() {
               <li>1 proposal generation</li>
               <li>Full editing and preview</li>
               <li>Download your proposal</li>
-              <li>No auto-querying</li>
+              <li>No agent querying</li>
             </ul>
             {!isSignedIn ? (
               <Link href="/sign-up" className={styles.upgradeBtn}>Get started</Link>
